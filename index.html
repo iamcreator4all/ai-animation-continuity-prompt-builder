@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Animation Continuity Prompt Builder — Keep Characters Consistent in Veo, Flow &amp; Runway</title>
+<meta name="description" content="Free tool for AI animation creators: upload a character sheet, auto-detect characters, costumes and colours, lock them, and get a continuity prompt for every next scene. Stop character drift in Veo, Google Flow and Runway.">
+<meta property="og:title" content="AI Animation Continuity Prompt Builder">
+<meta property="og:description" content="Upload a picture. Characters get locked. Copy a prompt that keeps them the same in every scene.">
+<meta property="og:type" content="website">
+<style>
+:root{--bg:#101014;--card:#1a1a21;--line:#2c2c36;--text:#f2f0ea;--muted:#a7a49b;--accent:#ffb02e;--accent2:#37c8d9;--bad:#ff7a6b;--good:#7bd88a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:clamp(24px,5vw,36px);line-height:1.15;margin:18px 0 6px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:640px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px}
+.step h2{font-size:19px;margin:0 0 4px}
+.step .hint{color:var(--muted);font-size:14px;margin:0 0 14px}
+.num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#181205;font-weight:700;font-size:15px;margin-right:8px;vertical-align:-4px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#24242e;color:var(--text);padding:10px 16px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#181205;border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.55;cursor:wait}
+.uploadBtn{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#24242e;color:var(--text);padding:10px 16px;font-size:16px;margin:0;text-align:center}
+.uploadBtn:hover{border-color:var(--accent)}
+input[type=text],textarea,select{font:inherit;width:100%;background:#121218;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+label{font-size:13px;color:var(--muted);display:block;margin:0 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 auto}
+.row .grow{flex:2 1 220px}
+#preview{max-width:100%;max-height:300px;border-radius:12px;border:1px solid var(--line);display:none;margin-top:12px}
+#status{margin-top:12px;font-size:14px;min-height:20px}
+#status.err{color:var(--bad)} #status.ok{color:var(--good)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{background:#24242e;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px}
+.chip b{color:var(--accent2)}
+#promptOut{white-space:pre-wrap;word-break:break-word;background:#0c0c10;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:14.5px;max-height:420px;overflow:auto}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;color:var(--accent2);font-weight:600}
+.charCard{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.charCard h3{margin:0 0 10px;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.warn{color:var(--bad);font-size:14px;margin-top:8px;min-height:18px}
+.small{font-size:13px;color:var(--muted)}
+#nameBox{margin-top:14px}
+#nameBox h3{font-size:15px;margin:0 0 2px}
+#nameBox .hint{margin:0 0 10px}
+footer{color:var(--muted);font-size:13px;margin-top:28px}
+a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0"><a href="/tools/" style="text-decoration:none;font-size:14px">← Free Tools</a></p>
+<h1>AI Animation Continuity Prompt Builder</h1>
+<p class="sub">Upload your character picture once. The app detects and locks every character, then writes a prompt that keeps them the same in every scene — for Veo, Google Flow, Runway and similar tools.</p>
+
+<section class="step" id="step1">
+<h2><span class="num">1</span>Lock your characters</h2>
+<p class="hint">Upload a character sheet or scene picture, then tap Detect. Or start from an example. Everything stays editable.</p>
+<div class="row">
+<label for="fileInput" class="uploadBtn grow">Upload your picture</label>
+<input type="file" id="fileInput" accept="image/*" aria-label="Upload your picture" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<button id="detectBtn" class="primary" type="button">Detect in this app</button>
+</div>
+<img id="preview" alt="Your uploaded picture preview">
+<div id="status" role="status" aria-live="polite"></div>
+<p class="small">Your picture is sent only when you tap Detect, only to read the characters in it. It is not stored.</p>
+<div class="row" style="margin-top:10px">
+<button type="button" data-preset="trio">Example: Tri · Squa · Cirl</button>
+<button type="button" data-preset="hero">Example: Solo hero</button>
+<button type="button" data-preset="duo">Example: Duo adventure</button>
+</div>
+<div class="chips" id="castChips"></div>
+<div id="nameBox">
+<h3>Character names</h3>
+<p class="hint">Names are only read if they are written in your picture. Type each character's name here.</p>
+<div class="grid" id="nameInputs"></div>
+</div>
+
+<details id="advanced">
+<summary>Advanced · Edit details</summary>
+<div id="charEditor"></div>
+<button type="button" id="addCharBtn">+ Add character</button>
+<div class="grid" style="margin-top:14px">
+<div><label for="placeInput">Place</label><input type="text" id="placeInput"></div>
+<div><label for="styleInput">Style</label><input type="text" id="styleInput"></div>
+<div><label for="lightingInput">Lighting</label><input type="text" id="lightingInput"></div>
+<div><label for="startInput">Start frame</label><input type="text" id="startInput"></div>
+</div>
+</details>
+</section>
+
+<section class="step" id="step2">
+<h2><span class="num">2</span>What happens next?</h2>
+<p class="hint">One action line is enough. Dialogue is optional — write it exactly as it must be spoken.</p>
+<label for="actionInput">Action in this scene</label>
+<input type="text" id="actionInput" placeholder="e.g. Tri presses the portal device and a glowing portal opens in front of them">
+<div style="height:10px"></div>
+<label for="dialogueInput">Exact dialogue (optional, one line per character: Name: "line")</label>
+<textarea id="dialogueInput" rows="3" placeholder='Squa: "The coordinates are changing again."'></textarea>
+<div class="warn" id="dialogueWarn"></div>
+<div class="row">
+<div><label for="durationSelect">Clip length</label>
+<select id="durationSelect"><option value="5">5 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select></div>
+<div><label for="aspectSelect">Shape</label>
+<select id="aspectSelect"><option value="16:9 widescreen" selected>16:9 widescreen</option><option value="9:16 vertical">9:16 vertical (Shorts/Reels)</option><option value="1:1 square">1:1 square</option></select></div>
+<div><label for="endingInput">How the scene ends</label>
+<input type="text" id="endingInput" placeholder="e.g. They step through the portal together"></div>
+</div>
+</section>
+
+<section class="step" id="step3">
+<h2><span class="num">3</span>Copy your prompt</h2>
+<p class="hint">Scene <b id="sceneNum">1</b> · updates automatically as you type.</p>
+<div id="promptOut" tabindex="0"></div>
+<div class="row" style="margin-top:14px">
+<button id="copyBtn" class="primary" type="button">Copy prompt</button>
+<button id="nextBtn" type="button">Next Scene →</button>
+<button id="resetBtn" type="button">Start over</button>
+</div>
+<div id="copyStatus" class="small" style="margin-top:8px"></div>
+</section>
+
+<footer>Free tool from <a href="https://creator3-genesis.pages.dev/">CREATOR3</a>. Detect uses a free daily AI allowance; if it runs out, examples and manual editing still work and Detect resets the next day.</footer>
+</div>
+
+<script>
+"use strict";
+const DETECT_URL = ""; // Optional: set to your own Cloudflare Worker /detect endpoint to enable in-app Detect. Empty = manual/example mode.
+const SAVE_KEY = "continuity-prompt-builder-v1";
+
+/* === PARSER START (pure, node-testable) === */
+function parseDetection(text) {
+  if (!text || typeof text !== "string") return null;
+  // Strip only real list markers ("- ", "* ", "1. ", "2) "). Never strip a
+  // leading digit that is part of the value itself, e.g. "3D cartoon style".
+  const clean = (s) => String(s || "").replace(/\*\*/g, "").trim()
+    .replace(/^[-*•]\s+/, "").replace(/^\d+[.)]\s+/, "").trim();
+  const titleCaseName = (name) => {
+    const n = String(name || "").trim();
+    // TRI -> Tri, but leave mixed-case names (McFly, Character 1) untouched.
+    if (!/^[A-Z][A-Z '\-]*$/.test(n) || !/[A-Z]{2,}/.test(n)) return n;
+    return n.toLowerCase().replace(/(^|[\s'\-])([a-z])/g, (m, pre, ch) => pre + ch.toUpperCase());
+  };
+  const field = (line, names) => {
+    for (const n of names) {
+      const m = line.match(new RegExp(n + "\\s*:\\s*([^|]+)", "i"));
+      if (m) return clean(m[1]);
+    }
+    return "";
+  };
+  const chars = [];
+  const sections = {};
+  let current = "";
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\*\*/g, "").trim();
+    if (!line) continue;
+    const head = line.match(/^(characters?|place|style|lighting|start frame|end frame)\s*:?\s*(.*)$/i);
+    if (head && !line.includes("|")) {
+      current = head[1].toLowerCase();
+      if (head[2]) sections[current] = clean(head[2]);
+      continue;
+    }
+    const isCharLine = line.includes("|") || /^(character\s*\d+|[A-Z][A-Za-z ]{0,24})\s*:/.test(line.replace(/^[-*•\d.)\s]+/, ""));
+    if ((current === "characters" || current === "character" || isCharLine) && line.includes("|")) {
+      const body = line.replace(/^[-*•\s]+/, "").replace(/^\d+[.)]\s*/, "");
+      let name = field(body, ["Name"]);
+      if (!name) {
+        const m = body.match(/^([^:|]{1,30})\s*:/);
+        if (m && !/^(look|costume|colours?|colors?|height|props?|position)$/i.test(m[1].trim())) name = clean(m[1]);
+      }
+      const c = {
+        name: titleCaseName(name) || ("Character " + (chars.length + 1)),
+        look: field(body, ["Look", "Appearance"]),
+        costume: field(body, ["Costume", "Outfit", "Clothes"]),
+        colours: field(body, ["Colours", "Colors", "Colour", "Color"]),
+        height: field(body, ["Height"]),
+        props: field(body, ["Props", "Prop", "Items"]),
+        position: field(body, ["Position"])
+      };
+      if (/^none$/i.test(c.props)) c.props = "";
+      if (c.look || c.costume || c.colours || name) chars.push(c);
+      continue;
+    }
+    // Prose fallback: the model sometimes ignores the pipe format and writes
+    // numbered/bulleted "NAME: full description" lines under CHARACTERS:.
+    // Accept those, preserving the whole description in look so nothing the
+    // model saw is lost; the user can split/edit fields in Advanced.
+    if ((current === "characters" || current === "character") && !line.includes("|")) {
+      const body = line.replace(/^[-*•]\s+/, "").replace(/^\d+[.)]\s+/, "");
+      const m = body.match(/^([A-Za-z][A-Za-z0-9 '\-]{0,29}?)\s*:\s*(.+)$/);
+      const badName = /^(look|appearance|costume|outfit|clothes|colours?|colors?|height|props?|items|position|place|style|lighting|start frame|end frame|characters?)$/i;
+      if (m && !badName.test(m[1].trim()) && m[1].trim().split(/\s+/).length <= 3 && clean(m[2]).length >= 10) {
+        const desc = clean(m[2]);
+        const heightWord = desc.match(/^(tall|short|average height|medium height)\b/i);
+        chars.push({
+          name: titleCaseName(clean(m[1])) || ("Character " + (chars.length + 1)),
+          look: desc,
+          costume: "",
+          colours: "",
+          height: heightWord ? heightWord[1] : "",
+          props: "",
+          position: ""
+        });
+        continue;
+      }
+      // Wrapped continuation of the previous character's description.
+      if (chars.length && /^[a-z]/.test(body)) {
+        chars[chars.length - 1].look += " " + clean(body);
+        continue;
+      }
+    }
+    if (current && current !== "characters" && current !== "character" && !sections[current]) {
+      sections[current] = clean(line);
+    }
+  }
+  if (!chars.length) return null;
+  // Fill missing positions: first from START FRAME mentions
+  // ("TRI left, SQUA middle, CIRL right"), else by order for a trio.
+  const startText = sections["start frame"] || "";
+  for (const c of chars) {
+    if (c.position || !startText) continue;
+    const esc = c.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = startText.match(new RegExp(esc + "\\b[^.,;]{0,30}?\\b(left|centre|center|middle|right)\\b", "i"));
+    if (m) c.position = /middle|center/i.test(m[1]) ? "Centre" : (m[1][0].toUpperCase() + m[1].slice(1).toLowerCase());
+  }
+  if (chars.length === 3) {
+    const order = ["Left", "Centre", "Right"];
+    chars.forEach((c, i) => { if (!c.position) c.position = order[i]; });
+  }
+  return {
+    characters: chars.slice(0, 12),
+    place: sections["place"] || "",
+    style: sections["style"] || "",
+    lighting: sections["lighting"] || "",
+    startFrame: sections["start frame"] || "",
+    endFrame: sections["end frame"] || ""
+  };
+}
+function hasDuplicateCharacters(characters) {
+  if (!Array.isArray(characters) || characters.length < 2) return false;
+  const seen = new Set();
+  for (const c of characters) {
+    const look = String((c && c.look) || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const costume = String((c && c.costume) || "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (!look && !costume) continue;
+    const key = look + "|" + costume;
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+/* === PARSER END === */
+
+const PRESETS = {
+  trio: {
+    characters: [
+      {name:"Tri",look:"triangle-headed adventurer, brave and optimistic",costume:"red and blue jumpsuit with long trousers",colours:"red, blue, orange",height:"tallest, only slightly taller than the others",props:"Dimensional Portal Device (glowing blue triangle)",position:"left"},
+      {name:"Squa",look:"square-headed, intelligent and logical",costume:"blue jacket, white shirt, dark trousers, red boots",colours:"blue, yellow, white",height:"middle height, almost the same as the others",props:"Reality Watch on left wrist with cyan hologram",position:"centre"},
+      {name:"Cirl",look:"round-headed, goofy and talkative, never small",costume:"blue hoodie with orange circles, dark trousers, red boots",colours:"blue, red, orange",height:"shortest by a little, almost the same height as the others",props:"floating blue AI Orb",position:"right"}
+    ],
+    place:"colourful storybook village square", style:"bright painterly 2D cartoon animation, clean outlines", lighting:"warm daylight",
+    startFrame:"Tri, Squa and Cirl stand together in the village square, facing camera",
+    action:"Tri takes the portal device in his hand, presses it, and a glowing portal opens in front of them",
+    dialogue:'Squa: "Coordinates locked. This time, we go together."',
+    ending:"The three step toward the portal together"
+  },
+  hero: {
+    characters:[{name:"Hero",look:"young animated hero with determined expression",costume:"teal jacket, dark trousers, brown boots",colours:"teal, brown, cream",height:"average height",props:"brass compass",position:"centre"}],
+    place:"misty mountain path at dawn", style:"stylised 2D animation, painterly backgrounds", lighting:"soft golden dawn light",
+    startFrame:"Hero stands on the path looking at the mountains",
+    action:"Hero opens the compass, checks the needle, and starts walking up the path",
+    dialogue:"", ending:"Hero walks away from camera toward the sunrise"
+  },
+  duo: {
+    characters:[
+      {name:"Mia",look:"curious animated girl with curly hair",costume:"yellow raincoat, blue jeans, red boots",colours:"yellow, blue, red",height:"taller of the two",props:"small lantern",position:"left"},
+      {name:"Pip",look:"small round robot with one big eye",costume:"white and orange metal body",colours:"white, orange",height:"shorter, reaches Mia's waist",props:"tiny backpack",position:"right"}
+    ],
+    place:"rainy neon alley at night", style:"cute stylised 3D cartoon animation", lighting:"neon reflections on wet ground",
+    startFrame:"Mia and Pip stand under an awning watching the rain",
+    action:"Mia lifts the lantern, Pip hops onto a crate, and they spot a glowing door at the alley's end",
+    dialogue:'Mia: "Pip… that door was not there yesterday."',
+    ending:"They walk together toward the glowing door"
+  }
+};
+
+let state = null;
+function defaultState(){ return JSON.parse(JSON.stringify(Object.assign({scene:1,duration:"8",aspect:"16:9 widescreen"}, PRESETS.trio))); }
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && s.characters && s.characters.length) return s; }catch(e){}
+  return defaultState();
+}
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s||"").replace(/[&<>"']/g, (c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function buildPrompt(){
+  const chars = state.characters;
+  const lines = [];
+  lines.push("Animated scene, " + state.aspect + ", " + state.duration + " seconds. " + (state.style||"Stylised animation") + ".");
+  lines.push("Exactly " + chars.length + " character" + (chars.length===1?"":"s") + " in the whole clip — no extra, missing, merged or duplicated characters:");
+  chars.forEach((c,i)=>{
+    const bits = [c.look, c.costume && ("wearing " + c.costume), c.colours && ("colours: " + c.colours), c.height && ("height: " + c.height), c.props && ("with " + c.props), c.position && ("starts " + c.position)].filter(Boolean).join("; ");
+    lines.push((i+1) + ". " + (c.name||("Character "+(i+1))) + " — " + bits + ".");
+  });
+  lines.push("Keep every character's face, body shape, height compared with the others, costume and colours exactly the same from the first frame to the last. Do not redesign anyone.");
+  if(state.place) lines.push("Place: " + state.place + ".");
+  if(state.lighting) lines.push("Lighting: " + state.lighting + ".");
+  if(state.startFrame) lines.push("Start frame: " + state.startFrame + ".");
+  if(state.action) lines.push("Action: " + state.action + ". Show the cause before the effect (a device is taken in hand and pressed before anything it creates appears).");
+  if(state.dialogue && state.dialogue.trim()){
+    lines.push("Dialogue — speak ONLY these exact lines, in the right character's voice, with matching lip movement. No extra words, no narration:");
+    lines.push(state.dialogue.trim());
+  } else {
+    lines.push("No dialogue and no narration in this clip.");
+  }
+  if(state.ending) lines.push("End frame: " + state.ending + ". Hold this final position clearly so the next scene can continue from it.");
+  lines.push("Negative prompt: extra characters, missing characters, merged characters, duplicated characters, changing faces, changing costumes, changing heights, morphing, realistic people, text, subtitles, watermark, blurry, deformed hands, extra limbs.");
+  return lines.join("\n");
+}
+
+function isGenericName(name){ return /^character\s*\d+$/i.test(String(name||"").trim()); }
+function renderChips(){
+  $("castChips").innerHTML = '<span class="chip"><b>' + state.characters.length + " character" + (state.characters.length===1?"":"s") + " locked:</b> " + state.characters.map(c=>esc(c.name)).join(" · ") + "</span>";
+}
+function shortDesc(c){
+  const d = String(c.look || c.costume || "").trim();
+  return d.length > 44 ? d.slice(0,44).trim() + "…" : d;
+}
+function renderNameInputs(){
+  const box = $("nameInputs");
+  box.innerHTML = state.characters.map((c,i)=>{
+    const where = c.position ? (c.position[0].toUpperCase()+c.position.slice(1)) + " character" : "Character " + (i+1);
+    const desc = shortDesc(c);
+    const label = where + (desc ? " — " + desc : "");
+    const val = isGenericName(c.name) ? "" : c.name;
+    return '<div><label for="nameInput'+i+'">'+esc(label)+'</label>' +
+      '<input type="text" id="nameInput'+i+'" data-name-char="'+i+'" value="'+esc(val)+'" placeholder="Type name" autocomplete="off"></div>';
+  }).join("");
+  box.querySelectorAll("input[data-name-char]").forEach(inp=>{
+    const i = +inp.dataset.nameChar;
+    inp.addEventListener("input", ()=>{
+      state.characters[i].name = inp.value.trim() || ("Character " + (i+1));
+      update(false); // prompt + chips + autosave; no re-render, focus stays
+    });
+    inp.addEventListener("blur", ()=>{ renderAdvanced(); });
+  });
+}
+function renderAdvanced(){
+  const ed = $("charEditor");
+  ed.innerHTML = state.characters.map((c,i)=>
+    '<div class="charCard"><h3>' + esc(c.name||("Character "+(i+1))) + '</h3><div class="grid">' +
+    ["name","look","costume","colours","height","props","position"].map(f=>
+      '<div><label>' + f[0].toUpperCase()+f.slice(1) + '</label><input type="text" data-char="'+i+'" data-field="'+f+'" value="'+esc(c[f])+'"></div>'
+    ).join("") +
+    '</div><button type="button" data-remove="'+i+'" style="margin-top:10px">Remove character</button></div>'
+  ).join("");
+  ed.querySelectorAll("input[data-char]").forEach(inp=>{
+    inp.addEventListener("input", ()=>{
+      const i = +inp.dataset.char;
+      state.characters[i][inp.dataset.field] = inp.value;
+      if(inp.dataset.field === "name"){
+        const ni = $("nameInput"+i);
+        if(ni) ni.value = isGenericName(inp.value) ? "" : inp.value;
+      }
+      update(false);
+    });
+  });
+  ed.querySelectorAll("button[data-remove]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      if(state.characters.length<=1){ setStatus("Keep at least one character.", true); return; }
+      state.characters.splice(+btn.dataset.remove,1); update(true);
+    });
+  });
+}
+function render(){
+  $("sceneNum").textContent = state.scene;
+  renderChips();
+  renderNameInputs();
+  renderAdvanced();
+  $("placeInput").value = state.place||""; $("styleInput").value = state.style||"";
+  $("lightingInput").value = state.lighting||""; $("startInput").value = state.startFrame||"";
+  $("actionInput").value = state.action||""; $("dialogueInput").value = state.dialogue||"";
+  $("endingInput").value = state.ending||"";
+  $("durationSelect").value = state.duration||"8"; $("aspectSelect").value = state.aspect||"16:9 widescreen";
+  update(false);
+}
+function update(rerender){
+  if(rerender){ render(); return; }
+  renderChips();
+  $("promptOut").textContent = buildPrompt();
+  const words = (state.dialogue||"").replace(/^[A-Za-z ]+:/gm,"").trim().split(/\s+/).filter(Boolean).length;
+  const need = words ? Math.ceil(words/2.5) : 0;
+  $("dialogueWarn").textContent = (need > +state.duration)
+    ? "This dialogue needs about " + need + " seconds to speak, but the clip is " + state.duration + " seconds. Shorten the lines or pick a longer clip."
+    : "";
+  save();
+}
+function setStatus(msg, isErr){
+  const s = $("status"); s.textContent = msg; s.className = isErr ? "err" : "ok";
+}
+
+let imageDataUrl = "";
+$("fileInput").addEventListener("change", async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    await img.decode();
+    const scale = Math.min(1, 1024/Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.width*scale));
+    c.height = Math.max(1, Math.round(img.height*scale));
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    imageDataUrl = c.toDataURL("image/jpeg", 0.85);
+    const p = $("preview"); p.src = imageDataUrl; p.style.display = "block";
+    setStatus("Picture ready. Tap Detect in this app.", false);
+  }catch(err){
+    imageDataUrl = "";
+    setStatus("That picture could not be read. Try a JPG or PNG.", true);
+  }
+});
+
+$("detectBtn").addEventListener("click", async ()=>{
+  if(!imageDataUrl){ setStatus("Upload a picture first, then tap Detect.", true); return; }
+  const btn = $("detectBtn"); btn.disabled = true; btn.textContent = "Detecting…";
+  setStatus("Reading your picture… this takes about 10 seconds.", false);
+  try{
+    const r = await fetch(DETECT_URL, {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({image:imageDataUrl})});
+    let j = null; try{ j = await r.json(); }catch(e){}
+    if(!r.ok || !j || !j.text){
+      const quota = r.status===429 || (j && /quota|limit|neuron/i.test(j.error||""));
+      setStatus(quota
+        ? "Free Detect for today is used up. It resets tomorrow — examples and manual editing below still work."
+        : "Detect could not read this picture right now. Your characters below are unchanged — try again, or use an example and edit.", true);
+      return;
+    }
+    const parsed = parseDetection(j.text);
+    if(!parsed){
+      setStatus("Detect replied, but no characters could be read from it. Your characters below are unchanged — try a clearer character sheet.", true);
+      return;
+    }
+    state.characters = parsed.characters;
+    if(parsed.place) state.place = parsed.place;
+    if(parsed.style) state.style = parsed.style;
+    if(parsed.lighting) state.lighting = parsed.lighting;
+    if(parsed.startFrame && !/not explicitly|top-left/i.test(parsed.startFrame)) state.startFrame = parsed.startFrame;
+    update(true);
+    const genericNames = parsed.characters.some(c=>isGenericName(c.name));
+    const nameHint = genericNames ? " Names not readable in the picture — type each character's name below." : "";
+    if (hasDuplicateCharacters(parsed.characters)) {
+      $("advanced").open = true;
+      setStatus("Detect may have copied one character onto the others — please check/edit each character below." + nameHint + " Detected " + parsed.characters.length + " characters: " + parsed.characters.map(c=>c.name).join(", ") + ".", true);
+      $("advanced").scrollIntoView({behavior:"smooth", block:"start"});
+    } else {
+      setStatus("Detected " + parsed.characters.length + " character" + (parsed.characters.length===1?"":"s") + ": " + parsed.characters.map(c=>c.name).join(", ") + "." + nameHint + " Check the details in Advanced · Edit details — small corrections are normal.", false);
+      (genericNames ? $("nameBox") : $("step2")).scrollIntoView({behavior:"smooth", block:"start"});
+    }
+  }catch(err){
+    setStatus("Detect could not be reached. Your characters below are unchanged — check your connection and try again, or use an example.", true);
+  }finally{
+    btn.disabled = false; btn.textContent = "Detect in this app";
+  }
+});
+
+document.querySelectorAll("button[data-preset]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const keep = {scene: state.scene, duration: state.duration, aspect: state.aspect};
+    state = Object.assign(JSON.parse(JSON.stringify(PRESETS[btn.dataset.preset])), keep);
+    update(true);
+    setStatus("Example loaded. Edit anything in Advanced · Edit details.", false);
+  });
+});
+$("addCharBtn").addEventListener("click", ()=>{
+  if(state.characters.length>=12){ setStatus("12 characters is the maximum for one clip.", true); return; }
+  state.characters.push({name:"Character "+(state.characters.length+1),look:"",costume:"",colours:"",height:"",props:"",position:""});
+  update(true);
+});
+[["placeInput","place"],["styleInput","style"],["lightingInput","lighting"],["startInput","startFrame"],
+ ["actionInput","action"],["dialogueInput","dialogue"],["endingInput","ending"]].forEach(([id,key])=>{
+  $(id).addEventListener("input", (e)=>{ state[key] = e.target.value; update(false); });
+});
+$("durationSelect").addEventListener("change", (e)=>{ state.duration = e.target.value; update(false); });
+$("aspectSelect").addEventListener("change", (e)=>{ state.aspect = e.target.value; update(false); });
+
+$("copyBtn").addEventListener("click", async ()=>{
+  const text = buildPrompt();
+  try{
+    await navigator.clipboard.writeText(text);
+    $("copyStatus").textContent = "Copied. Paste it into your video tool.";
+  }catch(e){
+    const range = document.createRange();
+    range.selectNodeContents($("promptOut"));
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    $("copyStatus").textContent = "Prompt selected — press Cmd+C (Mac) or Ctrl+C to copy.";
+  }
+});
+$("nextBtn").addEventListener("click", ()=>{
+  state.scene += 1;
+  if(state.ending) state.startFrame = state.ending;
+  state.action = ""; state.dialogue = ""; state.ending = "";
+  update(true);
+  setStatus("Scene " + state.scene + ": same characters locked, previous ending is now the start frame. Write what happens next.", false);
+  $("step2").scrollIntoView({behavior:"smooth", block:"start"});
+  $("actionInput").focus();
+});
+$("resetBtn").addEventListener("click", ()=>{
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  state = defaultState(); imageDataUrl = "";
+  $("preview").style.display = "none"; $("fileInput").value = "";
+  update(true);
+  setStatus("Started over with the example.", false);
+});
+
+state = load();
+render();
+</script>
+</body>
+</html>
