@@ -1,6 +1,6 @@
 # AI Animation Continuity Prompt Builder
 
-![Your AI character keeps changing? Fix it free](assets/hero.jpg)
+![Your AI character keeps changing? Fix it free](https://img.youtube.com/vi/1FyHYYh2Epg/maxresdefault.jpg)
 
 **Your AI character keeps changing in every video?** This free browser tool locks your characters, costumes, heights, place and previous-scene ending — then writes a clean, copy-paste continuity prompt for your next scene.
 
