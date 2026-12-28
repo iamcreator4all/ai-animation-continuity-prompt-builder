@@ -1,0 +1,19 @@
+# Secrets / local config — never commit
+.env
+.env.*
+*.key
+*.pem
+.dev.vars
+wrangler.toml.local
+
+# Dependencies / build output
+node_modules/
+dist/
+.wrangler/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
